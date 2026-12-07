@@ -29,10 +29,9 @@ fn get_port_status(app: AppHandle) -> PortStatus {
     };
 
     let config = load_settings(&app);
-    let proxy = match config.effective_proxy() {
-        Some(url) => url,
-        None => "direct (no proxy)".to_string(),
-    };
+    let proxy = config
+        .effective_proxy()
+        .unwrap_or_else(|| "direct (no proxy)".to_string());
 
     PortStatus {
         app: "running",
@@ -54,8 +53,8 @@ fn default_user_agent() -> &'static str {
     DEFAULT_USER_AGENT
 }
 
-/// Persists settings. The SoundCloud window must be reopened for proxy and
-/// user agent changes to take effect, because both are set at creation time.
+/// Persists settings. Proxy and User-Agent are applied when the SoundCloud
+/// window is created, so the window has to be reopened after saving.
 #[tauri::command]
 fn update_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
     if settings.proxy_enabled {
@@ -68,7 +67,7 @@ fn update_settings(app: AppHandle, settings: AppSettings) -> Result<AppSettings,
 fn validate_proxy(raw: &str) -> Result<url::Url, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err("Proxy URL is empty. Enter something like http://127.0.0.1:8080".into());
+        return Err("Proxy URL is empty. Example: http://127.0.0.1:8080".into());
     }
 
     let parsed = url::Url::parse(trimmed)
@@ -89,13 +88,19 @@ fn validate_proxy(raw: &str) -> Result<url::Url, String> {
     if parsed.port().is_none() {
         return Err("Proxy URL has no port, e.g. http://127.0.0.1:8080".into());
     }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(
+            "Proxy login/password is not supported by WebView2 here. Use a local proxy client \
+             (v2rayN, Clash, Hiddify, etc.) without auth and point it at 127.0.0.1."
+                .into(),
+        );
+    }
 
     Ok(parsed)
 }
 
-/// Destroys the SoundCloud window off the current call stack.
-/// Doing it this way matters: when the page is blocked or hung, calling
-/// `destroy()` directly inside the close event can leave the window on screen.
+/// Destroys a window off the current call stack. When the page is hung,
+/// destroying it inside the close event can leave a black ghost window.
 fn force_destroy(app: &AppHandle, label: &str) {
     let app = app.clone();
     let label = label.to_string();
@@ -112,8 +117,10 @@ fn close_soundcloud(app: AppHandle) {
     force_destroy(&app, SOUNDCLOUD_LABEL);
 }
 
+/// MUST be async: on Windows, creating a webview window from a synchronous
+/// command deadlocks WebView2 (white page, then black, window cannot be closed).
 #[tauri::command]
-fn open_soundcloud(app: AppHandle) -> Result<(), String> {
+async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(SOUNDCLOUD_LABEL) {
         let _ = window.show();
         let _ = window.unminimize();
@@ -124,25 +131,34 @@ fn open_soundcloud(app: AppHandle) -> Result<(), String> {
     let config = load_settings(&app);
     let url = url::Url::parse(SOUNDCLOUD_URL).map_err(|error| error.to_string())?;
 
+    // Separate WebView2 profile for SoundCloud. WebView2 refuses to create a
+    // second webview with different browser args (the proxy) in the same
+    // profile as the main window, which is another source of a blank window.
+    // Cookies / login persist in this folder between launches.
+    let profile_dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("soundcloud-profile");
+    std::fs::create_dir_all(&profile_dir).map_err(|error| error.to_string())?;
+
+    #[allow(unused_mut)]
     let mut builder = WebviewWindowBuilder::new(&app, SOUNDCLOUD_LABEL, WebviewUrl::External(url))
         .title("SoundCloud")
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
         .resizable(true)
         .center()
-        .user_agent(&config.effective_user_agent())
-        // Keep the window usable while the page is still loading or blocked.
-        .incognito(false)
-        .focused(true);
+        .focused(true)
+        .data_directory(profile_dir)
+        .user_agent(&config.effective_user_agent());
 
     #[cfg(any(windows, target_os = "linux"))]
     if let Some(proxy) = config.effective_proxy() {
-        let parsed = validate_proxy(&proxy)?;
-        builder = builder.proxy_url(parsed);
+        builder = builder.proxy_url(validate_proxy(&proxy)?);
     }
 
     builder.build().map_err(|error| error.to_string())?;
-
     Ok(())
 }
 
@@ -162,15 +178,13 @@ fn main() {
                 let app = window.app_handle().clone();
                 let label = window.label().to_string();
 
-                // Always take over the close: a frozen WebView2 renderer can
-                // swallow the default close and leave a black ghost window.
+                // Always take over closing; a frozen renderer can swallow it.
                 api.prevent_close();
 
                 if label == SOUNDCLOUD_LABEL {
                     force_destroy(&app, SOUNDCLOUD_LABEL);
                 } else {
-                    // Closing the control window shuts the whole app down,
-                    // including a hung SoundCloud window.
+                    // Closing the main window quits the app, hung SoundCloud included.
                     force_destroy(&app, SOUNDCLOUD_LABEL);
                     tauri::async_runtime::spawn(async move {
                         tokio::time::sleep(std::time::Duration::from_millis(80)).await;

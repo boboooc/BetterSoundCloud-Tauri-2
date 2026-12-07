@@ -22,13 +22,17 @@ body {
     linear-gradient(145deg, #111115 0%, #17171e 100%);
 }
 
+button,
+input {
+  font: inherit;
+}
+
 button {
   border: 0;
   border-radius: 999px;
   padding: 0.85rem 1.25rem;
   color: #111115;
   background: #ff5500;
-  font: inherit;
   font-weight: 750;
   cursor: pointer;
 }
@@ -46,7 +50,7 @@ button.secondary {
 .shell {
   width: min(920px, calc(100vw - 2rem));
   margin: 0 auto;
-  padding: 12vh 0 4rem;
+  padding: 9vh 0 4rem;
 }
 
 .eyebrow {
@@ -80,6 +84,10 @@ h1 {
   margin: 2rem 0;
 }
 
+.actions.compact {
+  margin: 0.25rem 0 0;
+}
+
 .status {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -88,7 +96,7 @@ h1 {
 }
 
 .status div,
-.next {
+.panel {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 1.25rem;
   background: rgba(255, 255, 255, 0.055);
@@ -96,7 +104,12 @@ h1 {
 }
 
 .status div {
+  min-width: 0;
   padding: 1rem;
+}
+
+.status .wide {
+  grid-column: span 2;
 }
 
 dt {
@@ -107,22 +120,102 @@ dt {
 }
 
 dd {
+  overflow-wrap: anywhere;
   margin: 0.45rem 0 0;
   font-size: 1.05rem;
   font-weight: 700;
 }
 
-.next {
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.panel {
+  margin-top: 1rem;
   padding: 1.25rem;
 }
 
-.next h2 {
+.panel h2 {
   margin: 0 0 0.75rem;
 }
 
-.next ol {
+.panel ol {
   margin: 0;
   padding-left: 1.4rem;
   color: #d5d5dd;
   line-height: 1.8;
+}
+
+.hint {
+  max-width: 760px;
+  margin: -0.25rem 0 1rem;
+  color: #a9a9b7;
+  line-height: 1.55;
+}
+
+.settings {
+  display: grid;
+  gap: 1rem;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #eeeeF4;
+  font-weight: 700;
+}
+
+.toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #ff5500;
+}
+
+.field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.field span {
+  color: #b7b7c4;
+  font-size: 0.9rem;
+  font-weight: 750;
+}
+
+.field input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  color: #f7f7f8;
+  background: rgba(0, 0, 0, 0.28);
+  outline: none;
+}
+
+.field input:focus {
+  border-color: #ff8a4c;
+  box-shadow: 0 0 0 3px rgba(255, 85, 0, 0.16);
+}
+
+.message {
+  min-height: 1.4rem;
+  margin: 0;
+  font-weight: 700;
+}
+
+.message[data-kind="ok"] {
+  color: #6ee7a8;
+}
+
+.message[data-kind="error"] {
+  color: #ff8a8a;
+}
+
+@media (max-width: 680px) {
+  .status .wide {
+    grid-column: auto;
+  }
 }

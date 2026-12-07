@@ -1,0 +1,128 @@
+:root {
+  color: #f7f7f8;
+  background: #111115;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgba(255, 85, 0, 0.22), transparent 34rem),
+    linear-gradient(145deg, #111115 0%, #17171e 100%);
+}
+
+button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.25rem;
+  color: #111115;
+  background: #ff5500;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+button.secondary {
+  color: #f7f7f8;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.shell {
+  width: min(920px, calc(100vw - 2rem));
+  margin: 0 auto;
+  padding: 12vh 0 4rem;
+}
+
+.eyebrow {
+  margin: 0 0 1rem;
+  color: #ff8a4c;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  line-height: 0.94;
+  letter-spacing: -0.07em;
+}
+
+.lead {
+  max-width: 720px;
+  margin: 1.5rem 0 0;
+  color: #c7c7d1;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0;
+}
+
+.status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin: 2rem 0;
+}
+
+.status div,
+.next {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+}
+
+.status div {
+  padding: 1rem;
+}
+
+dt {
+  color: #9292a2;
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+dd {
+  margin: 0.45rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.next {
+  padding: 1.25rem;
+}
+
+.next h2 {
+  margin: 0 0 0.75rem;
+}
+
+.next ol {
+  margin: 0;
+  padding-left: 1.4rem;
+  color: #d5d5dd;
+  line-height: 1.8;
+}

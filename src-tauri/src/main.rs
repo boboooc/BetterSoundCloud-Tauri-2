@@ -131,10 +131,8 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
     let config = load_settings(&app);
     let url = url::Url::parse(SOUNDCLOUD_URL).map_err(|error| error.to_string())?;
 
-    // Separate WebView2 profile for SoundCloud. WebView2 refuses to create a
-    // second webview with different browser args (the proxy) in the same
-    // profile as the main window, which is another source of a blank window.
-    // Cookies / login persist in this folder between launches.
+    // Separate WebView2 profile for SoundCloud, so the proxy browser args do not
+    // clash with the main window's WebView2 environment. Login cookies persist here.
     let profile_dir = app
         .path()
         .app_local_data_dir()
@@ -154,8 +152,10 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
         .user_agent(&config.effective_user_agent());
 
     #[cfg(any(windows, target_os = "linux"))]
-    if let Some(proxy) = config.effective_proxy() {
-        builder = builder.proxy_url(validate_proxy(&proxy)?);
+    {
+        if let Some(proxy) = config.effective_proxy() {
+            builder = builder.proxy_url(validate_proxy(&proxy)?);
+        }
     }
 
     builder.build().map_err(|error| error.to_string())?;

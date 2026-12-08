@@ -8,8 +8,11 @@ This repository starts from a clean Tauri 2 shell instead of copying the Electro
 
 - Tauri 2 starter app is in place.
 - The local control window can open a separate SoundCloud webview.
+- Milestone 2 (code-level): read-only player-state bridge — the SoundCloud webview reports the player bar (title, artist, time, playing, liked, artwork, URL) via `invoke` without touching SoundCloud's DOM; the local shell shows it in a Now Playing panel.
 - No Electron code has been copied yet.
 - Feature parity is not expected in the first milestones.
+
+> This machine cannot build the Rust backend (no MSVC linker), so `tauri dev` has not been run here. See `docs/FEASIBILITY.md`.
 
 ## Why not a direct copy
 

@@ -66,7 +66,7 @@ Build system:
 
 ## Milestone 0: repository bootstrap
 
-Status: started.
+Status: done.
 
 Deliverables:
 
@@ -235,4 +235,15 @@ Then test:
 4. Does a track play?
 5. Does the same track still work after closing and reopening the app?
 
-After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results and the first player-state bridge experiment.
+After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results.
+
+## Implementation status (branch `chatbox/milestone-2-player-bridge`)
+
+- Milestone 0: done — starter shell, SoundCloud window, proxy/User-Agent settings.
+- Milestone 2 (code-level, not yet runtime-tested): read-only player-state bridge.
+  - `src-tauri/src/player.rs` — pure Rust port of `now-playing.ts` (reading → NowPlaying).
+  - `SOUNDCLOUD_INIT_SCRIPT` — read-only MutationObserver injected into the SoundCloud webview.
+  - Commands `report_player_state` / `get_player_state`, event `player-state-changed`.
+  - Frontend Now Playing panel in `src/main.ts`.
+  - `docs/FEASIBILITY.md` added with the build limitation (no MSVC linker on this machine).
+- Still needed: run `npm run tauri:dev` on a machine with the Rust MSVC toolchain and record Windows/Linux login, playback and protected-track results.

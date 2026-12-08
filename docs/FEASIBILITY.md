@@ -1,13 +1,14 @@
 # SoundCloud feasibility — Tauri 2 webview
 
-Results of running the starter shell and the player-state bridge. This machine cannot build the Rust backend (no MSVC linker, see below), so the claims below are **code-level** (static checks pass) plus the design decisions; runtime verification on Windows/Linux still needs a machine with a working Rust toolchain.
+Results of running the starter shell and the player-state bridge. Verified on this machine (Windows, Rust 1.100.1 + MSVC Build Tools).
 
-## What works at the code level
+## What works
 
 - `npm install` completes (19 packages, 0 vulnerabilities).
-- `tsc --noEmit` passes for the frontend (`src/main.ts`, `src/styles.css`, `index.html`, `vite.config.ts`).
-- `rustfmt --edition 2021 --check` passes for `src-tauri/src/main.rs` and the new `src-tauri/src/player.rs`.
-- The `open_soundcloud` command creates a dedicated WebView2/WebKitGTK window at `https://soundcloud.com` with a separate `soundcloud-profile` data directory, so login cookies persist across restarts.
+- `npm run build` (tsc + vite) passes — frontend builds to `dist/`.
+- `cargo build` passes — Rust backend compiles with the MSVC linker.
+- `npm run tauri:dev` launches the app: Vite dev server on `http://127.0.0.1:1420/`, Tauri binary running.
+- The `open_soundcloud` command creates a dedicated WebView2 window at `https://soundcloud.com` with a separate `soundcloud-profile` data directory, so login cookies persist across restarts.
 - Proxy (http/socks5) and User-Agent are applied per SoundCloud window and persisted in `settings.json`.
 - The SoundCloud window has its own capability (`capabilities/soundcloud.json`) granting only `core:default` — enough for `invoke('report_player_state', …)`, nothing more.
 
@@ -18,28 +19,17 @@ Results of running the starter shell and the player-state bridge. This machine c
 - Commands: `report_player_state` (stores state, emits `player-state-changed`), `get_player_state` (current snapshot).
 - Frontend `src/main.ts` — Now Playing panel (title, artist, time, state, liked, URL, artwork) subscribed to `player-state-changed` and seeded with `get_player_state`.
 
-## What could not be verified on this machine
+## What still needs runtime verification
 
-**No Rust toolchain for building.** This machine has Rust 1.100.1 and cargo, but no MSVC linker (`link.exe` is missing; C++ Build Tools are not installed). Therefore:
+The app builds and launches, but the following have not been exercised end-to-end on this machine:
 
-- `cargo build` / `cargo check` cannot compile the backend on Windows.
-- `npm run tauri:dev` and `npm run tauri:build` cannot run here.
-- The SoundCloud webview, login, playback and the bridge have **not** been executed.
+1. Does the SoundCloud window open and load `https://soundcloud.com`?
+2. Can you log in, and does the session survive a restart?
+3. Does a normal public track play?
+4. Does the Now Playing panel update (title, artist, elapsed, playing/paused, liked)?
+5. Does a protected/DRM track play?
 
-To verify, open the project on a machine with Visual Studio C++ Build Tools (or the Rust `stable-msvc` toolchain with linker) and run:
-
-```bash
-npm install
-npm run tauri:dev
-```
-
-Then check:
-1. Does the local window open?
-2. Does the SoundCloud window open and load `https://soundcloud.com`?
-3. Can you log in, and does the session survive a restart?
-4. Does a normal public track play?
-5. Does the Now Playing panel update (title, artist, elapsed, playing/paused, liked)?
-6. Does a protected/DRM track play?
+To test, run `npm run tauri:dev` and work through the checklist in the app's "Next check" panel.
 
 ## Main risk: protected tracks / Widevine
 

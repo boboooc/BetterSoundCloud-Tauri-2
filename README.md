@@ -12,7 +12,7 @@ This repository starts from a clean Tauri 2 shell instead of copying the Electro
 - No Electron code has been copied yet.
 - Feature parity is not expected in the first milestones.
 
-> This machine cannot build the Rust backend (no MSVC linker), so `tauri dev` has not been run here. See `docs/FEASIBILITY.md`.
+> Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed. See `docs/FEASIBILITY.md` for the runtime verification checklist.
 
 ## Why not a direct copy
 

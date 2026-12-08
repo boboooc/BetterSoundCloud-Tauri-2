@@ -240,10 +240,11 @@ After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux 
 ## Implementation status (branch `chatbox/milestone-2-player-bridge`)
 
 - Milestone 0: done — starter shell, SoundCloud window, proxy/User-Agent settings.
-- Milestone 2 (code-level, not yet runtime-tested): read-only player-state bridge.
+- Milestone 2 (code-level, verified to build and launch): read-only player-state bridge.
   - `src-tauri/src/player.rs` — pure Rust port of `now-playing.ts` (reading → NowPlaying).
   - `SOUNDCLOUD_INIT_SCRIPT` — read-only MutationObserver injected into the SoundCloud webview.
   - Commands `report_player_state` / `get_player_state`, event `player-state-changed`.
   - Frontend Now Playing panel in `src/main.ts`.
-  - `docs/FEASIBILITY.md` added with the build limitation (no MSVC linker on this machine).
-- Still needed: run `npm run tauri:dev` on a machine with the Rust MSVC toolchain and record Windows/Linux login, playback and protected-track results.
+  - `docs/FEASIBILITY.md` added with the runtime verification checklist.
+- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed.
+- Still needed: record Windows/Linux login, playback and protected-track results in `docs/FEASIBILITY.md`.

@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use tauri::{AppHandle, EventEmitter, State};
 use url::Url;
 
 const MAX_TITLE: usize = 300;
@@ -56,31 +55,6 @@ impl Default for PlayerState {
     }
 }
 
-/// The webview calls this whenever the player bar reading changes.
-#[tauri::command]
-async fn report_player_state(
-    app: AppHandle,
-    state: State<'_, PlayerState>,
-    reading: PlayerReading,
-) -> Result<(), String> {
-    let now = read_now_playing(&reading);
-    {
-        let mut slot = state.0.lock().map_err(|error| error.to_string())?;
-        *slot = now.clone();
-    }
-    if let Some(ref np) = now {
-        let _ = app.emit("player-state-changed", np);
-    }
-    Ok(())
-}
-
-/// The local shell polls this to learn what is playing right now.
-#[tauri::command]
-async fn get_player_state(state: State<'_, PlayerState>) -> Result<Option<NowPlaying>, String> {
-    let slot = state.0.lock().map_err(|error| error.to_string())?;
-    Ok(slot.clone())
-}
-
 /* ---------------------------------------------------------------------------
  * Pure parsing, ported from src/shared/now-playing.ts of the original app.
  * Every judgement call lives here so the webview stays a plain reader.
@@ -88,13 +62,15 @@ async fn get_player_state(state: State<'_, PlayerState>) -> Result<Option<NowPla
 
 /// Turn a reading from the page into a track, or None when nothing is loaded.
 pub fn read_now_playing(input: &PlayerReading) -> Option<NowPlaying> {
-    let title =
-        clean_text(&input.title, MAX_TITLE).or_else(|| clean_text(&input.artwork_label, MAX_TITLE));
+    let title = clean_text(&input.title, MAX_TITLE);
     let title = if title.is_empty() {
-        return None;
+        clean_text(&input.artwork_label, MAX_TITLE)
     } else {
         title
     };
+    if title.is_empty() {
+        return None;
+    }
     let elapsed = clock_to_seconds(&input.elapsed);
     Some(NowPlaying {
         title,
@@ -136,30 +112,30 @@ fn track_link(raw: &PlayerReading) -> String {
         .unwrap_or_default()
 }
 
-/// The track's page, without the `?in=…` query SoundCloud adds. '' for anything
+/// The track's page, without the `?in=…` query SoundCloud adds. `None` for anything
 /// not on soundcloud.com, and for a link SoundCloud built from a missing value.
-fn track_url(value: &Option<String>) -> String {
+fn track_url(value: &Option<String>) -> Option<String> {
     let url = parse_https_url(value)?;
     if !is_on_host(&url, "soundcloud.com") {
-        return String::new();
+        return None;
     }
     let segments: Vec<&str> = url.path().split('/').collect();
     if segments.iter().any(|s| *s == "undefined" || *s == "null") {
-        return String::new();
+        return None;
     }
     let mut u = url.clone();
     u.set_query(None);
     u.set_fragment(None);
-    u.to_string()
+    Some(u.to_string())
 }
 
 /// `https://soundcloud.com/<uploader>/<the rest>`, from a track link missing only
-/// its first part and the uploader's own link. '' unless both are plain addresses.
-fn join_uploader(uploader_href: &Option<String>, broken_href: &Option<String>) -> String {
+/// its first part and the uploader's own link. `None` unless both are plain addresses.
+fn join_uploader(uploader_href: &Option<String>, broken_href: &Option<String>) -> Option<String> {
     let uploader = parse_https_url(uploader_href)?;
     let broken = parse_https_url(broken_href)?;
     if !is_on_host(&uploader, "soundcloud.com") || !is_on_host(&broken, "soundcloud.com") {
-        return String::new();
+        return None;
     }
     let user: Vec<&str> = uploader
         .path()
@@ -169,22 +145,22 @@ fn join_uploader(uploader_href: &Option<String>, broken_href: &Option<String>) -
     let broken_parts: Vec<&str> = broken.path().split('/').filter(|s| !s.is_empty()).collect();
     let (first, rest) = broken_parts.split_first()?;
     if user.len() != 1 {
-        return String::new();
+        return None;
     }
     if *first != "undefined" && *first != "null" {
-        return String::new();
+        return None;
     }
     if rest.is_empty() {
-        return String::new();
+        return None;
     }
     let parts: Vec<&str> = [user.as_slice(), rest].concat();
     let sound = parts
         .iter()
         .all(|p| is_permalink(p) && *p != "undefined" && *p != "null");
     if sound {
-        format!("https://soundcloud.com/{}", parts.join("/"))
+        Some(format!("https://soundcloud.com/{}", parts.join("/")))
     } else {
-        String::new()
+        None
     }
 }
 
@@ -267,7 +243,9 @@ fn clock_to_seconds_str(text: &str) -> u64 {
     let mut seconds = 0u64;
     for part in &parts {
         let n: u64 = part.parse().unwrap_or(0);
-        seconds = seconds.checked_mul(60)?.checked_add(n)?;
+        let Some(mul) = seconds.checked_mul(60) else { return 0 };
+        let Some(add) = mul.checked_add(n) else { return 0 };
+        seconds = add;
     }
     if seconds > MAX_SECONDS {
         return 0;

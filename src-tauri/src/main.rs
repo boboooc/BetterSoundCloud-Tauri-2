@@ -3,10 +3,10 @@
 mod player;
 mod settings;
 
-use player::{get_player_state, report_player_state, PlayerState, SOUNDCLOUD_INIT_SCRIPT};
+use player::{PlayerState, read_now_playing, SOUNDCLOUD_INIT_SCRIPT};
 use serde::Serialize;
 use settings::{load_settings, save_settings, AppSettings, DEFAULT_USER_AGENT};
-use tauri::{AppHandle, EventEmitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const SOUNDCLOUD_LABEL: &str = "soundcloud";
 const SOUNDCLOUD_URL: &str = "https://soundcloud.com";
@@ -117,6 +117,31 @@ fn force_destroy(app: &AppHandle, label: &str) {
 #[tauri::command]
 fn close_soundcloud(app: AppHandle) {
     force_destroy(&app, SOUNDCLOUD_LABEL);
+}
+
+/// The webview calls this whenever the player bar reading changes.
+#[tauri::command]
+async fn report_player_state(
+    app: AppHandle,
+    state: State<'_, PlayerState>,
+    reading: player::PlayerReading,
+) -> Result<(), String> {
+    let now = read_now_playing(&reading);
+    {
+        let mut slot = state.0.lock().map_err(|error| error.to_string())?;
+        *slot = now.clone();
+    }
+    if let Some(ref np) = now {
+        let _ = app.emit("player-state-changed", np);
+    }
+    Ok(())
+}
+
+/// The local shell polls this to learn what is playing right now.
+#[tauri::command]
+async fn get_player_state(state: State<'_, PlayerState>) -> Result<Option<player::NowPlaying>, String> {
+    let slot = state.0.lock().map_err(|error| error.to_string())?;
+    Ok(slot.clone())
 }
 
 /// MUST be async: on Windows, creating a webview window from a synchronous

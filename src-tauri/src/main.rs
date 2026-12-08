@@ -1,10 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod player;
 mod settings;
 
+use player::{get_player_state, report_player_state, PlayerState, SOUNDCLOUD_INIT_SCRIPT};
 use serde::Serialize;
 use settings::{load_settings, save_settings, AppSettings, DEFAULT_USER_AGENT};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, EventEmitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const SOUNDCLOUD_LABEL: &str = "soundcloud";
 const SOUNDCLOUD_URL: &str = "https://soundcloud.com";
@@ -149,7 +151,8 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
         .center()
         .focused(true)
         .data_directory(profile_dir)
-        .user_agent(&config.effective_user_agent());
+        .user_agent(&config.effective_user_agent())
+        .initialization_script(SOUNDCLOUD_INIT_SCRIPT);
 
     #[cfg(any(windows, target_os = "linux"))]
     {
@@ -165,13 +168,16 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(PlayerState::default())
         .invoke_handler(tauri::generate_handler![
             get_port_status,
             get_settings,
             update_settings,
             default_user_agent,
             open_soundcloud,
-            close_soundcloud
+            close_soundcloud,
+            report_player_state,
+            get_player_state
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

@@ -1,10 +1,20 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod player;
 mod settings;
+mod playback;
+mod tray;
 
+use player::{read_now_playing, PlayerState, SOUNDCLOUD_INIT_SCRIPT};
+use playback::{
+    do_change_volume, do_press_playback, PlaybackAction, PlaybackResult, PlaybackState,
+};
 use serde::Serialize;
-use settings::{load_settings, save_settings, AppSettings, DEFAULT_USER_AGENT};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use settings::{
+    export_settings, import_settings, load_settings, reset_settings, save_settings, AppSettings,
+    DEFAULT_USER_AGENT,
+};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const SOUNDCLOUD_LABEL: &str = "soundcloud";
 const SOUNDCLOUD_URL: &str = "https://soundcloud.com";
@@ -35,7 +45,7 @@ fn get_port_status(app: AppHandle) -> PortStatus {
 
     PortStatus {
         app: "running",
-        stage: "milestone 0: feasibility shell",
+        stage: "milestone 4: playback controls shell",
         soundcloud_window,
         bridge: "not implemented",
         proxy,
@@ -117,6 +127,90 @@ fn close_soundcloud(app: AppHandle) {
     force_destroy(&app, SOUNDCLOUD_LABEL);
 }
 
+/// The webview calls this whenever the player bar reading changes.
+#[tauri::command]
+async fn report_player_state(
+    app: AppHandle,
+    state: State<'_, PlayerState>,
+    reading: player::PlayerReading,
+) -> Result<(), String> {
+    let now = read_now_playing(&reading);
+    {
+        let mut slot = state.0.lock().map_err(|error| error.to_string())?;
+        *slot = now.clone();
+    }
+    if let Some(ref np) = now {
+        let _ = app.emit("player-state-changed", np);
+    }
+    Ok(())
+}
+
+/// The local shell polls this to learn what is playing right now.
+#[tauri::command]
+async fn get_player_state(
+    state: State<'_, PlayerState>,
+) -> Result<Option<player::NowPlaying>, String> {
+    let slot = state.0.lock().map_err(|error| error.to_string())?;
+    Ok(slot.clone())
+}
+
+/// Play or pause, skip, or go back, as SoundCloud's own buttons do.
+#[tauri::command]
+fn press_playback(
+    app: AppHandle,
+    state: State<'_, PlaybackState>,
+    action: PlaybackAction,
+) -> Result<PlaybackResult, String> {
+    let availability = {
+        let slot = state
+            .availability
+            .lock()
+            .map_err(|error| error.to_string())?;
+        slot.clone()
+    };
+
+    if availability.playback != "ready" {
+        return Ok(PlaybackResult {
+            action,
+            result: "unsupported".to_string(),
+        });
+    }
+
+    Ok(do_press_playback(&app, action))
+}
+
+/// Turn BetterSoundCloud up or down by 5% in the system mixer, or mute or unmute it.
+#[tauri::command]
+fn change_volume(
+    app: AppHandle,
+    state: State<'_, PlaybackState>,
+    action: playback::VolumeAction,
+) -> Result<playback::VolumeResult, String> {
+    let availability = {
+        let slot = state
+            .availability
+            .lock()
+            .map_err(|error| error.to_string())?;
+        slot.clone()
+    };
+
+    if availability.volume != "ready" {
+        return Ok(playback::VolumeResult {
+            action,
+            level: None,
+            muted: None,
+        });
+    }
+
+    Ok(do_change_volume(&app, action))
+}
+
+/// What the playback and volume keys can do here.
+#[tauri::command]
+fn playback_availability(state: State<'_, PlaybackState>) -> playback::PlaybackAvailability {
+    state.availability.lock().unwrap().clone()
+}
+
 /// MUST be async: on Windows, creating a webview window from a synchronous
 /// command deadlocks WebView2 (white page, then black, window cannot be closed).
 #[tauri::command]
@@ -149,7 +243,8 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
         .center()
         .focused(true)
         .data_directory(profile_dir)
-        .user_agent(&config.effective_user_agent());
+        .user_agent(&config.effective_user_agent())
+        .initialization_script(SOUNDCLOUD_INIT_SCRIPT);
 
     #[cfg(any(windows, target_os = "linux"))]
     {
@@ -165,14 +260,29 @@ async fn open_soundcloud(app: AppHandle) -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(PlayerState::default())
+        .manage(PlaybackState::default())
         .invoke_handler(tauri::generate_handler![
             get_port_status,
             get_settings,
             update_settings,
+            export_settings,
+            import_settings,
+            reset_settings,
             default_user_agent,
             open_soundcloud,
-            close_soundcloud
+            close_soundcloud,
+            press_playback,
+            change_volume,
+            playback_availability,
+            report_player_state,
+            get_player_state
         ])
+        .setup(|app| {
+            let state = app.state::<PlaybackState>();
+            tray::create_tray(app.app_handle(), &state)?;
+            Ok(())
+        })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle().clone();

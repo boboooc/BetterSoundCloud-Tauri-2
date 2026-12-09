@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "soundcloud",
+  "description": "Permissions for the isolated SoundCloud webview: read-only player-state bridge only.",
+  "windows": ["soundcloud"],
+  "permissions": ["core:default"]
+}

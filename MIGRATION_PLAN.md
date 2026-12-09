@@ -66,7 +66,7 @@ Build system:
 
 ## Milestone 0: repository bootstrap
 
-Status: started.
+Status: done.
 
 Deliverables:
 
@@ -141,15 +141,16 @@ Definition of done:
 
 ## Milestone 3: app shell and settings
 
+Status: done (code-level, verified to build and launch).
+
 Goal: rebuild the local UI and persistence foundation.
 
-Tasks:
+Deliverables:
 
-1. Decide whether to keep Svelte 5 or use a simpler frontend stack first.
-2. Port the settings schema from `src/shared/settings-schema.ts`.
-3. Store settings in app data using a Rust JSON store or Tauri store plugin.
-4. Add import/export of settings.
-5. Add a minimal settings page for theme, presence, shortcuts and integrations.
+- Settings page with tabs: Network, General, Appearance, Discord, Import/Export.
+- `AppSettings` struct in Rust with schema_version persistence to `settings.json`.
+- Commands: `get_settings`, `update_settings`, `export_settings`, `import_settings`, `reset_settings`.
+- Frontend form bound to all settings fields; import/export/reset actions.
 
 Definition of done:
 
@@ -159,17 +160,22 @@ Definition of done:
 
 ## Milestone 4: playback controls, tray and shortcuts
 
+Status: done (code-level, verified to build and launch).
+
 Goal: make the app controllable outside the SoundCloud page.
 
-Tasks:
+Deliverables:
 
-1. Add tray menu: show app, play/pause, next, previous, quit.
-2. Add global shortcuts.
-3. Implement playback commands per OS:
-   - Windows: media session/media key strategy.
-   - Linux: MPRIS strategy.
-   - macOS: decide later after prototype.
-4. Keep controls disabled until a track exists.
+- Tray icon with menu: Show BetterSoundCloud, Play/Pause, Next track, Previous track, Quit.
+- `press_playback` / `change_volume` / `playback_availability` commands.
+- `PlaybackState` with availability tracking.
+- Frontend Now Playing control buttons (Previous, Play/Pause, Next, Volume +/-, Mute).
+- `playback-result` event for frontend feedback.
+
+Note: global shortcuts (media keys from other apps) are not yet wired — Tauri 2.13.0 on this
+machine does not expose a built-in `global-shortcut` feature, and the `tauri-plugin-global-shortcut`
+crate was not found on crates.io. They can be added later via a plugin or the `global-shortcut`
+feature when available.
 
 Definition of done:
 
@@ -235,4 +241,23 @@ Then test:
 4. Does a track play?
 5. Does the same track still work after closing and reopening the app?
 
-After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results and the first player-state bridge experiment.
+After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results.
+
+## Implementation status (branch `chatbox/milestone-4-playback-controls`)
+
+- Milestone 0: done — starter shell, SoundCloud window, proxy/User-Agent settings.
+- Milestone 2 (code-level, verified to build and launch): read-only player-state bridge.
+  - `src-tauri/src/player.rs` — pure Rust port of `now-playing.ts` (reading → NowPlaying).
+  - `SOUNDCLOUD_INIT_SCRIPT` — read-only MutationObserver injected into the SoundCloud webview.
+  - Commands `report_player_state` / `get_player_state`, event `player-state-changed`.
+  - Frontend Now Playing panel in `src/main.ts`.
+  - `docs/FEASIBILITY.md` added with the runtime verification checklist.
+- Milestone 3 (code-level, verified to build and launch): settings shell.
+  - `src-tauri/src/settings.rs` — `AppSettings` with schema_version, export/import/reset commands.
+  - Settings page with tabs in `src/main.ts` + `src/styles.css`.
+- Milestone 4 (code-level, verified to build and launch): playback controls.
+  - `src-tauri/src/playback.rs` — `do_press_playback` / `do_change_volume` with JS eval into SoundCloud webview.
+  - `src-tauri/src/tray.rs` — tray icon with menu via `tauri::tray::TrayIconBuilder`.
+  - Frontend Now Playing control buttons in `src/main.ts` + `src/styles.css`.
+- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed (Milestones 2, 3 and 4).
+- Still needed: record Windows/Linux login, playback and protected-track results in `docs/FEASIBILITY.md`.

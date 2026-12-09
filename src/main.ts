@@ -84,6 +84,14 @@ app.innerHTML = `
         <div class="wide"><dt>URL</dt><dd id="np-url" class="mono">—</dd></div>
         <div class="wide"><dt>Artwork</dt><dd id="np-artwork-wrap"></dd></div>
       </dl>
+      <div class="np-controls">
+        <button id="np-previous" type="button" class="np-btn secondary">Previous</button>
+        <button id="np-play-pause" type="button" class="np-btn">Play / Pause</button>
+        <button id="np-next" type="button" class="np-btn secondary">Next</button>
+        <button id="np-volume-up" type="button" class="np-btn secondary">Volume +</button>
+        <button id="np-volume-down" type="button" class="np-btn secondary">Volume -</button>
+        <button id="np-volume-mute" type="button" class="np-btn secondary">Mute</button>
+      </div>
       <p id="np-hint" class="hint">
         Open SoundCloud, log in and play a track. The player bar is read without touching
         SoundCloud's DOM; state arrives over the player-state-changed event.
@@ -301,6 +309,12 @@ const npLiked = $<HTMLParagraphElement>('#np-liked')
 const npUrl = $<HTMLParagraphElement>('#np-url')
 const npArtworkWrap = $<HTMLElement>('#np-artwork-wrap')
 const npHint = $<HTMLParagraphElement>('#np-hint')
+const npPrevious = $<HTMLButtonElement>('#np-previous')
+const npPlayPause = $<HTMLButtonElement>('#np-play-pause')
+const npNext = $<HTMLButtonElement>('#np-next')
+const npVolumeUp = $<HTMLButtonElement>('#np-volume-up')
+const npVolumeDown = $<HTMLButtonElement>('#np-volume-down')
+const npVolumeMute = $<HTMLButtonElement>('#np-volume-mute')
 
 // Settings tabs
 const tabs = Array.from(document.querySelectorAll<HTMLElement>('.tab'))
@@ -531,6 +545,42 @@ resetButton.addEventListener('click', async () => {
     showMessage(String(error), 'error')
   }
 })
+
+async function pressPlayback(action: 'playPause' | 'next' | 'previous'): Promise<void> {
+  try {
+    const result = await invoke<{ action: string; result: string }>('press_playback', { action })
+    showMessage(`Playback ${result.action}: ${result.result}`, 'ok')
+  } catch (error) {
+    showMessage(String(error), 'error')
+  }
+}
+
+async function changeVolume(action: 'up' | 'down' | 'mute'): Promise<void> {
+  try {
+    const result = await invoke<{ action: string; level: number | null; muted: boolean | null }>('change_volume', { action })
+    showMessage(`Volume ${result.action}: done`, 'ok')
+  } catch (error) {
+    showMessage(String(error), 'error')
+  }
+}
+
+npPrevious.addEventListener('click', () => void pressPlayback('previous'))
+npPlayPause.addEventListener('click', () => void pressPlayback('playPause'))
+npNext.addEventListener('click', () => void pressPlayback('next'))
+npVolumeUp.addEventListener('click', () => void changeVolume('up'))
+npVolumeDown.addEventListener('click', () => void changeVolume('down'))
+npVolumeMute.addEventListener('click', () => void changeVolume('mute'))
+
+// Subscribe to playback result events from the backend.
+void (async () => {
+  try {
+    await listen<{ action: string; result: string }>('playback-result', (event) => {
+      showMessage(`Playback ${event.payload.action}: ${event.payload.result}`, 'ok')
+    })
+  } catch {
+    // Listening is only available once the Tauri bridge is up.
+  }
+})()
 
 function escapeHtml(value: string): string {
   return value

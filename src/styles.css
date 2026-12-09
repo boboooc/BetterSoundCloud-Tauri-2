@@ -370,3 +370,24 @@ select:focus {
   border-color: #ff8a4c;
   box-shadow: 0 0 0 3px rgba(255, 85, 0, 0.16);
 }
+
+.np-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+.np-btn {
+  flex: 1;
+  min-width: 70px;
+}
+
+@media (max-width: 680px) {
+  .np-controls {
+    flex-direction: column;
+  }
+  .np-btn {
+    min-width: auto;
+  }
+}

@@ -10,6 +10,7 @@ This repository starts from a clean Tauri 2 shell instead of copying the Electro
 - The local control window can open a separate SoundCloud webview.
 - Milestone 2 (code-level): read-only player-state bridge — the SoundCloud webview reports the player bar (title, artist, time, playing, liked, artwork, URL) via `invoke` without touching SoundCloud's DOM; the local shell shows it in a Now Playing panel.
 - Milestone 3 (code-level): settings shell — Settings page with tabs (Network, General, Appearance, Discord, Import/Export), schema_version persistence, export/import/reset commands.
+- Milestone 4 (code-level): playback controls — tray icon with menu (Show, Play/Pause, Next, Previous, Quit), press_playback/change_volume/playback_availability commands, Now Playing control buttons in the frontend.
 - No Electron code has been copied yet.
 - Feature parity is not expected in the first milestones.
 

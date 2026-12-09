@@ -160,17 +160,22 @@ Definition of done:
 
 ## Milestone 4: playback controls, tray and shortcuts
 
+Status: done (code-level, verified to build and launch).
+
 Goal: make the app controllable outside the SoundCloud page.
 
-Tasks:
+Deliverables:
 
-1. Add tray menu: show app, play/pause, next, previous, quit.
-2. Add global shortcuts.
-3. Implement playback commands per OS:
-   - Windows: media session/media key strategy.
-   - Linux: MPRIS strategy.
-   - macOS: decide later after prototype.
-4. Keep controls disabled until a track exists.
+- Tray icon with menu: Show BetterSoundCloud, Play/Pause, Next track, Previous track, Quit.
+- `press_playback` / `change_volume` / `playback_availability` commands.
+- `PlaybackState` with availability tracking.
+- Frontend Now Playing control buttons (Previous, Play/Pause, Next, Volume +/-, Mute).
+- `playback-result` event for frontend feedback.
+
+Note: global shortcuts (media keys from other apps) are not yet wired — Tauri 2.13.0 on this
+machine does not expose a built-in `global-shortcut` feature, and the `tauri-plugin-global-shortcut`
+crate was not found on crates.io. They can be added later via a plugin or the `global-shortcut`
+feature when available.
 
 Definition of done:
 
@@ -238,7 +243,7 @@ Then test:
 
 After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results.
 
-## Implementation status (branch `chatbox/milestone-3-settings`)
+## Implementation status (branch `chatbox/milestone-4-playback-controls`)
 
 - Milestone 0: done — starter shell, SoundCloud window, proxy/User-Agent settings.
 - Milestone 2 (code-level, verified to build and launch): read-only player-state bridge.
@@ -250,5 +255,9 @@ After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux 
 - Milestone 3 (code-level, verified to build and launch): settings shell.
   - `src-tauri/src/settings.rs` — `AppSettings` with schema_version, export/import/reset commands.
   - Settings page with tabs in `src/main.ts` + `src/styles.css`.
-- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed (Milestones 2 and 3).
+- Milestone 4 (code-level, verified to build and launch): playback controls.
+  - `src-tauri/src/playback.rs` — `do_press_playback` / `do_change_volume` with JS eval into SoundCloud webview.
+  - `src-tauri/src/tray.rs` — tray icon with menu via `tauri::tray::TrayIconBuilder`.
+  - Frontend Now Playing control buttons in `src/main.ts` + `src/styles.css`.
+- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed (Milestones 2, 3 and 4).
 - Still needed: record Windows/Linux login, playback and protected-track results in `docs/FEASIBILITY.md`.

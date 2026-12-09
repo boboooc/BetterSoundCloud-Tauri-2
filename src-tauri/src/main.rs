@@ -3,9 +3,12 @@
 mod player;
 mod settings;
 
-use player::{PlayerState, read_now_playing, SOUNDCLOUD_INIT_SCRIPT};
+use player::{read_now_playing, PlayerState, SOUNDCLOUD_INIT_SCRIPT};
 use serde::Serialize;
-use settings::{load_settings, save_settings, AppSettings, DEFAULT_USER_AGENT};
+use settings::{
+    export_settings, import_settings, load_settings, reset_settings, save_settings,
+    AppSettings, DEFAULT_USER_AGENT,
+};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const SOUNDCLOUD_LABEL: &str = "soundcloud";
@@ -37,7 +40,7 @@ fn get_port_status(app: AppHandle) -> PortStatus {
 
     PortStatus {
         app: "running",
-        stage: "milestone 0: feasibility shell",
+        stage: "milestone 3: settings shell",
         soundcloud_window,
         bridge: "not implemented",
         proxy,
@@ -139,7 +142,9 @@ async fn report_player_state(
 
 /// The local shell polls this to learn what is playing right now.
 #[tauri::command]
-async fn get_player_state(state: State<'_, PlayerState>) -> Result<Option<player::NowPlaying>, String> {
+async fn get_player_state(
+    state: State<'_, PlayerState>,
+) -> Result<Option<player::NowPlaying>, String> {
     let slot = state.0.lock().map_err(|error| error.to_string())?;
     Ok(slot.clone())
 }
@@ -198,6 +203,9 @@ fn main() {
             get_port_status,
             get_settings,
             update_settings,
+            export_settings,
+            import_settings,
+            reset_settings,
             default_user_agent,
             open_soundcloud,
             close_soundcloud,

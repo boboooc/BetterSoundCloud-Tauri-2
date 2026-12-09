@@ -295,3 +295,78 @@ dd {
     grid-column: auto;
   }
 }
+
+.settings-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  color: #a9a9b7;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab.active {
+  color: #f7f7f8;
+  border-bottom-color: #ff5500;
+}
+
+.tab:hover:not(.active) {
+  color: #c7c7d1;
+}
+
+.settings-section {
+  display: none;
+  gap: 1rem;
+}
+
+.settings-section.active {
+  display: grid;
+}
+
+.settings-page .settings {
+  gap: 1.5rem;
+}
+
+.settings-page .actions.compact {
+  margin-top: 1rem;
+}
+
+textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  color: #f7f7f8;
+  background: rgba(0, 0, 0, 0.28);
+  font: inherit;
+  resize: vertical;
+}
+
+textarea:focus {
+  border-color: #ff8a4c;
+  box-shadow: 0 0 0 3px rgba(255, 85, 0, 0.16);
+  outline: none;
+}
+
+select {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  color: #f7f7f8;
+  background: rgba(0, 0, 0, 0.28);
+  outline: none;
+}
+
+select:focus {
+  border-color: #ff8a4c;
+  box-shadow: 0 0 0 3px rgba(255, 85, 0, 0.16);
+}

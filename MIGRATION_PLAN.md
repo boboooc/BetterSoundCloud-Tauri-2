@@ -141,15 +141,16 @@ Definition of done:
 
 ## Milestone 3: app shell and settings
 
+Status: done (code-level, verified to build and launch).
+
 Goal: rebuild the local UI and persistence foundation.
 
-Tasks:
+Deliverables:
 
-1. Decide whether to keep Svelte 5 or use a simpler frontend stack first.
-2. Port the settings schema from `src/shared/settings-schema.ts`.
-3. Store settings in app data using a Rust JSON store or Tauri store plugin.
-4. Add import/export of settings.
-5. Add a minimal settings page for theme, presence, shortcuts and integrations.
+- Settings page with tabs: Network, General, Appearance, Discord, Import/Export.
+- `AppSettings` struct in Rust with schema_version persistence to `settings.json`.
+- Commands: `get_settings`, `update_settings`, `export_settings`, `import_settings`, `reset_settings`.
+- Frontend form bound to all settings fields; import/export/reset actions.
 
 Definition of done:
 
@@ -237,7 +238,7 @@ Then test:
 
 After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux results.
 
-## Implementation status (branch `chatbox/milestone-2-player-bridge`)
+## Implementation status (branch `chatbox/milestone-3-settings`)
 
 - Milestone 0: done — starter shell, SoundCloud window, proxy/User-Agent settings.
 - Milestone 2 (code-level, verified to build and launch): read-only player-state bridge.
@@ -246,5 +247,8 @@ After that, the next commit should add `docs/FEASIBILITY.md` with Windows/Linux 
   - Commands `report_player_state` / `get_player_state`, event `player-state-changed`.
   - Frontend Now Playing panel in `src/main.ts`.
   - `docs/FEASIBILITY.md` added with the runtime verification checklist.
-- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed.
+- Milestone 3 (code-level, verified to build and launch): settings shell.
+  - `src-tauri/src/settings.rs` — `AppSettings` with schema_version, export/import/reset commands.
+  - Settings page with tabs in `src/main.ts` + `src/styles.css`.
+- Verified on this machine: `cargo build`, `npm run build` and `npm run tauri:dev` all succeed (Milestones 2 and 3).
 - Still needed: record Windows/Linux login, playback and protected-track results in `docs/FEASIBILITY.md`.
